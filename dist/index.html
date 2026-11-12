@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151917">
+  <meta name="description" content="弦准：使用本地麦克风的免费吉他调音器。自动识弦、实时音分指示和六弦标准参考音，音频不上传。">
+  <title>弦准 · 吉他调音器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23151917'/%3E%3Cpath d='M22 15v18a10 10 0 0 0 20 0V15M32 43v10' stroke='%23d5ec9b' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="pitch.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="弦准首页"><span class="brand-icon">♮</span><strong>弦准<span>STRING TUNER</span></strong></a>
+      <span class="header-label"><i></i> 为每一次弹奏，调好音</span>
+      <button class="text-button" id="helpButton">使用指南 <span>↗</span></button>
+    </header>
+    <main>
+      <div class="page-heading"><div><div class="eyebrow">SIX STRINGS. ONE PERFECT START.</div><h1>好音乐，从准音开始<span>。</span></h1><p>拨动一根琴弦，让声音找到它的位置。</p></div><div class="tuning-label"><span>标准调弦</span><b>E · A · D · G · B · E</b></div></div>
+      <section class="tuner" aria-label="吉他调音器">
+        <div class="panel-top"><div class="signal-state"><span class="status-dot" id="statusDot"></span><span id="connectionStatus">麦克风未开启</span></div><div class="mode-switch" role="group" aria-label="识弦模式"><button id="autoMode" class="active" aria-pressed="true">自动识弦</button><button id="manualMode" aria-pressed="false">手动选弦</button></div></div>
+        <div class="readout" id="readout"><div class="readout-overline" id="targetLabel">准备好你的吉他</div><div class="note-display"><span id="note">—</span><sub id="octave"></sub></div><div class="frequency"><span id="frequency">—</span> <span>Hz</span></div><div class="pitch-status" id="pitchStatus" role="status" aria-live="polite">开启麦克风，轻拨一根琴弦</div></div>
+        <div class="meter" aria-label="音高偏差指示"><div class="meter-labels"><span>偏低 <small>♭</small></span><strong id="cents">等待声音</strong><span><small>♯</small> 偏高</span></div><div class="ruler"><div class="in-tune-zone"></div><div class="ticks" id="ticks"></div><div class="center-line"></div><div class="needle" id="needle"></div></div><div class="ruler-numbers"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div><p id="direction">音准偏差 · 音分（cent）</p></div>
+        <div class="mic-controls"><button id="micButton" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M8 21h8"/></svg><span>开启麦克风</span></button><div class="input-level"><span>输入音量</span><div class="level-track"><div id="level"></div></div></div></div>
+        <div class="error-message" id="error" role="alert" hidden></div>
+        <div class="strings-heading"><span>六弦标准调音 <small>从粗到细</small></span><span id="stringHint">点击琴弦，锁定目标音</span></div><div class="strings" id="strings" aria-label="选择目标琴弦"></div>
+        <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 声音仅在本地处理，不录音、不上传</span><button id="referenceButton" class="reference-button" aria-label="播放选中琴弦参考音">▷ <span>试听参考音 · E2</span></button></div>
+      </section>
+      <section class="below-panel"><div class="quick-guide"><span class="step-label">调音小贴士</span><p>一次只拨一根空弦，等声音稳定后，再轻轻转动弦钮。</p></div><label class="calibration">基准音 A4 <select id="a4" aria-label="A4 基准频率"><option value="432">432 Hz</option><option value="435">435 Hz</option><option value="440" selected>440 Hz</option><option value="442">442 Hz</option><option value="444">444 Hz</option></select></label></section>
+      <section id="guide" class="guide" hidden><h2>三步，调好你的吉他</h2><div class="guide-steps"><p><b>01 / 允许麦克风</b>点击「开启麦克风」，在浏览器提示中允许访问。尽量靠近麦克风，保持环境安静。</p><p><b>02 / 逐根拨弦</b>按 6 → 1 弦依次弹奏空弦。自动识弦会选择最近的标准音；偏差较大时，请手动选弦。</p><p><b>03 / 看指针微调</b>偏低时缓慢拧紧，偏高时缓慢放松；进入 ±5 音分的绿色区域即为音准合适。试听参考音时暂停检测，结束后自动恢复。</p></div><p class="guide-note">没有权限弹窗？请在 Chrome、Edge 或 Safari 中直接打开网页，并在地址栏的网站设置中允许麦克风。本地运行使用 localhost，远程部署使用 HTTPS。</p></section>
+    </main>
+    <footer><span>弦准 <span class="footer-dot">/</span> 留一点时间，听见好声音。</span><span>LOCAL AUDIO · NO UPLOAD</span></footer>
+  </div>
+</body>
+</html>
