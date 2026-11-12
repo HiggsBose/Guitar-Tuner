@@ -72,6 +72,7 @@ async function start() {
   let pending;
   try {
     await getContext().resume();
+    if (request !== generation) return;
     pending = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
     if (request !== generation) { pending.getTracks().forEach(t => t.stop()); return; }
     stream = pending; source = context.createMediaStreamSource(stream); analyser = context.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0;
