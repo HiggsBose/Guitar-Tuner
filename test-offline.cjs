@@ -38,7 +38,7 @@ function environment() {
   env.setOffline(true);
   const home = await env.request(scope + '?from=homescreen', 'navigate');
   assert.match(await home.text(), /data-tuner-app="offline-v1"/);
-  for (const name of ['styles.css', 'pitch.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+  for (const name of ['styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
     const response = await env.request(scope + name, 'cors'); assert.equal(response.status, 200); assert.ok((await response.arrayBuffer()).byteLength > 0);
   }
   assert.equal(env.request('https://elsewhere.example/account', 'navigate'), undefined);
@@ -49,5 +49,5 @@ function environment() {
   const bad = environment(); bad.setBadHTML(true);
   await assert.rejects(() => bad.event('install'), /Not the application/);
   assert.equal(bad.stores.size, 0);
-  console.log('Passed offline navigation, all 9 assets, cache-loss detection, external-route isolation, and login-page rejection.');
+  console.log('Passed offline navigation, all 10 assets, cache-loss detection, external-route isolation, and login-page rejection.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

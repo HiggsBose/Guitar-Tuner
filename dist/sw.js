@@ -1,7 +1,7 @@
 'use strict';
 // Generated with an asset-content hash. Change application files then run build-offline.cjs.
-const VERSION = 'd8ca84f9ddb2c8e7';
-const ASSETS = ["index.html","styles.css","pitch.js","app.js","offline.js","manifest.webmanifest","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png"];
+const VERSION = '2005909dd1f5bd3f';
+const ASSETS = ["index.html","styles.css","pitch.js","tuning-store.js","app.js","offline.js","manifest.webmanifest","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png"];
 const PREFIX = 'string-tuner:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const urlFor = name => new URL(name, self.registration.scope).href;

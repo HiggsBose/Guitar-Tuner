@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <script src="pitch.js" defer></script><script src="app.js" defer></script>
+  <script src="pitch.js" defer></script><script src="tuning-store.js" defer></script><script src="app.js" defer></script>
   <script src="offline.js" defer></script>
 </head>
 <body>
@@ -25,7 +25,7 @@
       <button class="text-button" id="helpButton">使用指南 <span>↗</span></button>
     </header>
     <main>
-      <div class="page-heading"><div><div class="eyebrow">SIX STRINGS. ONE PERFECT START.</div><h1>好音乐，从准音开始<span>。</span></h1><p>拨动一根琴弦，让声音找到它的位置。</p></div><div class="tuning-label"><span>标准调弦</span><b>E · A · D · G · B · E</b></div></div>
+      <div class="page-heading"><div><div class="eyebrow">SIX STRINGS. ONE PERFECT START.</div><h1>好音乐，从准音开始<span>。</span></h1><p>拨动一根琴弦，让声音找到它的位置。</p></div><div class="tuning-label"><span id="tuningName">标准调弦</span><b id="tuningSummary">E · A · D · G · B · E</b></div></div>
       <section class="offline-panel" aria-label="手机离线使用">
         <div class="offline-summary"><span class="offline-state" id="offlineStatus" role="status" aria-live="polite">正在准备离线使用…</span><button id="installHelpButton" class="text-button" aria-expanded="false" aria-controls="installHelp">安装到手机 ↗</button></div>
         <div class="install-help" id="installHelp" hidden><h2>一次安装，随时调音</h2><ol><li>首次联网，用 iPhone Safari 打开本页，等上方显示「离线已就绪」。</li><li>点 Safari 的分享按钮，再选「添加到主屏幕」。如果出现「作为网页 App 打开」，请开启。</li><li>保持联网，从主屏幕打开「弦准」，再次确认「离线已就绪」，并开启一次麦克风、允许访问。</li><li>之后可开启飞行模式，从主屏幕重新打开调音；无需电脑或网络。</li></ol><p>请使用普通浏览模式。清除网站数据或系统回收缓存后，需要联网打开一次，重新准备离线文件。</p><button class="text-button" id="retryOffline">重新检查离线状态 ↻</button></div>
@@ -36,7 +36,14 @@
         <div class="meter" aria-label="音高偏差指示"><div class="meter-labels"><span>偏低 <small>♭</small></span><strong id="cents">等待声音</strong><span><small>♯</small> 偏高</span></div><div class="ruler"><div class="in-tune-zone"></div><div class="ticks" id="ticks"></div><div class="center-line"></div><div class="needle" id="needle"></div></div><div class="ruler-numbers"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div><p id="direction">音准偏差 · 音分（cent）</p></div>
         <div class="mic-controls"><button id="micButton" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M8 21h8"/></svg><span>开启麦克风</span></button><div class="input-level"><span>输入音量</span><div class="level-track"><div id="level"></div></div></div></div>
         <div class="error-message" id="error" role="alert" hidden></div>
-        <div class="strings-heading"><span>六弦标准调音 <small>从粗到细</small></span><span id="stringHint">点击琴弦，锁定目标音</span></div><div class="strings" id="strings" aria-label="选择目标琴弦"></div>
+        <div class="strings-heading"><span id="stringsTitle">六弦目标音 <small>从粗到细</small></span><button class="text-button custom-toggle" id="customTuningButton" aria-expanded="false" aria-controls="tuningEditor">自定义音高 / 配置集 ↗</button></div><div class="strings" id="strings" aria-label="选择目标琴弦"></div><p class="string-hint" id="stringHint">点击琴弦，锁定目标音</p>
+        <section id="tuningEditor" class="tuning-editor" aria-label="自定义音高与配置集" hidden>
+          <h2>你的琴弦，你的调弦</h2><p class="editor-description">逐根设置目标音高（60–450 Hz）。音名模式随 A4 基准变化；频率模式保持固定 Hz。配置集会保存六根弦及 A4 基准。</p>
+          <div class="preset-toolbar"><label>调弦配置集<select id="presetSelect" aria-label="调弦配置集"><option value="">选择已保存的配置…</option><option value="standard">标准调弦 · E A D G B E</option></select></label><button type="button" id="loadPreset">载入配置</button><button type="button" id="deletePreset" disabled>删除配置</button></div>
+          <div id="deleteConfirmation" class="delete-confirmation" hidden><span id="deletePrompt"></span><button type="button" id="confirmDelete">确认删除</button><button type="button" id="cancelDelete">取消</button></div>
+          <form id="tuningForm" novalidate><div id="tuningRows" class="tuning-rows"></div><div class="editor-actions"><button class="apply-tuning" type="submit">应用音高</button><button type="button" id="resetTuning">恢复标准调弦</button></div></form>
+          <div class="save-preset"><label>配置名称<input id="presetName" type="text" maxlength="40" placeholder="例如：我的 Drop D" autocomplete="off"></label><button type="button" id="savePreset">保存为配置集</button></div><p class="editor-footnote">保存时使用上方填写的音高。同名配置会更新；载入会替换当前音高和未应用的编辑。配置仅保存在当前设备，清除网站数据后会丢失。</p><p id="tuningMessage" class="tuning-message" role="status" aria-live="polite"></p>
+        </section>
         <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 声音仅在本地处理，不录音、不上传</span><button id="referenceButton" class="reference-button" aria-label="播放选中琴弦参考音">▷ <span>试听参考音 · E2</span></button></div>
       </section>
       <section class="below-panel"><div class="quick-guide"><span class="step-label">调音小贴士</span><p>一次只拨一根空弦，等声音稳定后，再轻轻转动弦钮。</p></div><label class="calibration">基准音 A4 <select id="a4" aria-label="A4 基准频率"><option value="432">432 Hz</option><option value="435">435 Hz</option><option value="440" selected>440 Hz</option><option value="442">442 Hz</option><option value="444">444 Hz</option></select></label></section>

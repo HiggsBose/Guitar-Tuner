@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const assets = ['index.html', 'styles.css', 'pitch.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const assets = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const hash = crypto.createHash('sha256');
 for (const file of assets) hash.update(file).update(fs.readFileSync(path.join(__dirname, 'dist', file)));
 const template = fs.readFileSync(path.join(__dirname, 'sw-template.js'), 'utf8');
