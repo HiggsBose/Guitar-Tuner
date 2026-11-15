@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const assets = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const assets = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'metronome-core.js', 'metronome.js', 'tab-scan.css', 'tab-score.js', 'tab-image.js', 'tab-player.js', 'tab-scan.js', 'navigation.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const root = path.join(__dirname, 'dist');
 const normalizedHTML = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/(<meta name="tuner-build" content=")[^"]*(">)/, '$1__BUILD__$2');
 if (!normalizedHTML.includes('content="__BUILD__"')) throw new Error('Missing build metadata');

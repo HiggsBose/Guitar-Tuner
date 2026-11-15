@@ -24,7 +24,7 @@ function environment() {
   await env.event('install'); await env.event('activate');
   assert.deepEqual(env.lifecycle(), { claimed: true, skipped: true });
   assert.equal(env.status().ready, true); assert.equal(env.status('REPAIR_OFFLINE').protocol, 2);
-  const files = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  const files = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'metronome-core.js', 'metronome.js', 'tab-scan.css', 'tab-score.js', 'tab-image.js', 'tab-player.js', 'tab-scan.js', 'navigation.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
   for (const runtime of [env, environment()]) { // Browser terminating and restarting the worker must not lose assets.
     for (const name of files) {
       const response = runtime.request(scope + name + '?v=4');
@@ -35,11 +35,13 @@ function environment() {
     const home = await runtime.request(scope + '?share=1&v=4', 'navigate').text();
     assert.equal(home, fs.readFileSync(path.join(__dirname, 'dist/index.html'), 'utf8'));
     const probe = await runtime.request(scope + '__tuner_offline_check__?check=1').json();
-    assert.equal(probe.assets, 10); assert.equal(probe.version, env.status().version);
+    assert.equal(probe.assets, files.length); assert.equal(probe.version, env.status().version);
     assert.equal(runtime.request('https://elsewhere.example/tuner/index.html'), undefined);
     assert.equal(runtime.request(scope + 'account', 'navigate'), undefined);
+    assert.equal(runtime.request(scope + 'api/tab/status'), undefined);
+    assert.equal(runtime.request(scope + 'api/tab/recognize', 'cors', 'POST'), undefined);
     assert.equal(runtime.request(scope + 'index.html', 'cors', 'POST'), undefined);
     assert.equal(runtime.request('https://test.example/index.html'), undefined);
   }
-  console.log('Passed: installation without network/CacheStorage, old-worker activation, exact 10 asset bytes, worker restart, offline navigation with query, probe and route/method isolation.');
+  console.log(`Passed: installation without network/CacheStorage, old-worker activation, exact ${files.length} asset bytes, worker restart, offline navigation with query, probe and route/method isolation.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,38 +2,44 @@
 <html lang="zh-CN" data-tuner-app="offline-v1">
 <head>
   <meta charset="utf-8">
-  <meta name="tuner-build" content="044fcdb2da7addad">
+  <meta name="tuner-build" content="be4181b68981a9e7">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="application-name" content="弦准">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="弦准">
-  <meta name="theme-color" content="#151917">
-  <meta name="description" content="弦准：使用本地麦克风的免费吉他调音器。自动识弦、实时音分指示和六弦标准参考音，音频不上传。">
-  <title>弦准 · 吉他调音器</title>
+  <meta name="theme-color" content="#101714">
+  <meta name="description" content="弦准：你的随身吉他练习室。精准调音、多拍号节拍器，离线可用，声音只留在本地。">
+  <title>弦准 · 调音与节拍</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23151917'/%3E%3Cpath d='M22 15v18a10 10 0 0 0 20 0V15M32 43v10' stroke='%23d5ec9b' stroke-width='5' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <script src="pitch.js" defer></script><script src="tuning-store.js" defer></script><script src="app.js" defer></script>
   <script src="offline.js" defer></script>
+  <script src="metronome-core.js" defer></script>
+  <script src="metronome.js" defer></script>
+  <link rel="stylesheet" href="tab-scan.css">
+  <script src="tab-score.js" defer></script>
+  <script src="tab-image.js" defer></script>
+  <script src="tab-player.js" defer></script>
+  <script src="tab-scan.js" defer></script>
+  <script src="navigation.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="site-header">
-      <a class="brand" href="./" aria-label="弦准首页"><span class="brand-icon">♮</span><strong>弦准<span>STRING TUNER</span></strong></a>
-      <span class="header-label"><i></i> 为每一次弹奏，调好音</span>
+      <a class="brand" href="./" aria-label="弦准首页"><span class="brand-icon" aria-hidden="true">♮</span><strong>弦准<span>YOUR PRACTICE STUDIO</span></strong></a>
+      <span class="header-label"><i></i> 声音在此，专注当下</span>
       <button class="text-button" id="helpButton">使用指南 <span>↗</span></button>
     </header>
     <main>
-      <div class="page-heading"><div><div class="eyebrow">SIX STRINGS. ONE PERFECT START.</div><h1>好音乐，从准音开始<span>。</span></h1><p>拨动一根琴弦，让声音找到它的位置。</p></div><div class="tuning-label"><span id="tuningName">标准调弦</span><b id="tuningSummary">E · A · D · G · B · E</b></div></div>
-      <section class="offline-panel" aria-label="手机离线使用">
-        <div class="offline-summary"><span class="offline-state" id="offlineStatus" role="status" aria-live="polite">正在准备离线使用…</span><button id="installHelpButton" class="text-button" aria-expanded="false" aria-controls="installHelp">安装到手机 ↗</button></div>
-        <p id="offlineDetail" class="offline-detail" hidden></p>
-        <div class="offline-actions"><button class="text-button" id="retryOffline">重新准备离线</button><button class="text-button" id="refreshOffline" hidden>更新页面</button></div>
-        <div class="install-help" id="installHelp" hidden><h2>一次安装，随时调音</h2><ol><li>首次联网，用 iPhone Safari 打开本页，等上方显示「离线已就绪」。</li><li>点 Safari 的分享按钮，再选「添加到主屏幕」。如果出现「作为网页 App 打开」，请开启。</li><li>保持联网，从主屏幕打开「弦准」，再次确认「离线已就绪」，并开启一次麦克风、允许访问。</li><li>之后可开启飞行模式，从主屏幕重新打开调音；无需电脑或网络。</li></ol><p>请使用普通浏览模式。准备失败时点击「重新准备离线」，无需清除网站数据，已保存的配置集会保留。系统回收网站数据后，需要联网重新准备。</p></div>
-      </section>
+      <div class="page-heading"><div><div class="eyebrow"><span></span> A LITTLE PRACTICE, EVERY DAY</div><h1>让每一次弹奏，<em>恰到好处。</em></h1><p>调准每一根弦，找到自己的节奏。</p></div><div class="heading-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="workspace-nav"><div class="tool-tabs" role="tablist" aria-label="练习工具"><button id="tunerTab" role="tab" aria-selected="true" aria-controls="tunerPanel" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 14v7M5 3v7a7 7 0 0 0 14 0V3"/></svg>调音器 <small>TUNER</small></button><button id="metronomeTab" role="tab" aria-selected="false" aria-controls="metronomePanel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 3-5 18h16L15 3zM12 17l6-11M8 17h8"/></svg>节拍器 <small>METRONOME</small></button><button id="scanTab" role="tab" aria-selected="false" aria-controls="scanPanel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M7 9h10M7 12h10M7 15h10"/></svg>识谱实验 <small>LAB</small></button></div><span class="workspace-note">你的随身练习室 <span>↘</span></span></div>
+      <div id="tunerPanel" role="tabpanel" aria-labelledby="tunerTab" tabindex="0">
+      <div class="tool-layout">
       <section class="tuner" aria-label="吉他调音器">
+        <div class="card-heading"><div><span class="section-kicker">01 / FIND YOUR NOTE</span><h2>把声音，调到刚刚好</h2></div><span class="mini-badge">±5 <small>cent</small></span></div>
         <div class="panel-top"><div class="signal-state"><span class="status-dot" id="statusDot"></span><span id="connectionStatus">麦克风未开启</span></div><div class="mode-switch" role="group" aria-label="识弦模式"><button id="autoMode" class="active" aria-pressed="true">自动识弦</button><button id="manualMode" aria-pressed="false">手动选弦</button></div></div>
         <div class="readout" id="readout"><div class="readout-overline" id="targetLabel">准备好你的吉他</div><div class="note-display"><span id="note">—</span><sub id="octave"></sub></div><div class="frequency"><span id="frequency">—</span> <span>Hz</span></div><div class="pitch-status" id="pitchStatus" role="status" aria-live="polite">开启麦克风，轻拨一根琴弦</div></div>
         <div class="meter" aria-label="音高偏差指示"><div class="meter-labels"><span>偏低 <small>♭</small></span><strong id="cents">等待声音</strong><span><small>♯</small> 偏高</span></div><div class="ruler"><div class="in-tune-zone"></div><div class="ticks" id="ticks"></div><div class="center-line"></div><div class="needle" id="needle"></div></div><div class="ruler-numbers"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div><p id="direction">音准偏差 · 音分（cent）</p></div>
@@ -47,10 +53,83 @@
           <form id="tuningForm" novalidate><div id="tuningRows" class="tuning-rows"></div><div class="editor-actions"><button class="apply-tuning" type="submit">应用音高</button><button type="button" id="resetTuning">恢复标准调弦</button></div></form>
           <div class="save-preset"><label>配置名称<input id="presetName" type="text" maxlength="40" placeholder="例如：我的 Drop D" autocomplete="off"></label><button type="button" id="savePreset">保存为配置集</button></div><p class="editor-footnote">保存时使用上方填写的音高。同名配置会更新；载入会替换当前音高和未应用的编辑。配置仅保存在当前设备，清除网站数据后会丢失。</p><p id="tuningMessage" class="tuning-message" role="status" aria-live="polite"></p>
         </section>
-        <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 声音仅在本地处理，不录音、不上传</span><button id="referenceButton" class="reference-button" aria-label="播放选中琴弦参考音">▷ <span>试听参考音 · E2</span></button></div>
+        <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 本地处理 · 不录音 · 不上传</span><button id="referenceButton" class="reference-button" aria-label="播放选中琴弦参考音">▷ <span>试听参考音 · E2</span></button></div>
       </section>
-      <section class="below-panel"><div class="quick-guide"><span class="step-label">调音小贴士</span><p>一次只拨一根空弦，等声音稳定后，再轻轻转动弦钮。</p></div><label class="calibration">基准音 A4 <select id="a4" aria-label="A4 基准频率"><option value="432">432 Hz</option><option value="435">435 Hz</option><option value="440" selected>440 Hz</option><option value="442">442 Hz</option><option value="444">444 Hz</option></select></label></section>
-      <section id="guide" class="guide" hidden><h2>三步，调好你的吉他</h2><div class="guide-steps"><p><b>01 / 允许麦克风</b>点击「开启麦克风」，在浏览器提示中允许访问。尽量靠近麦克风，保持环境安静。</p><p><b>02 / 逐根拨弦</b>按 6 → 1 弦依次弹奏空弦。自动识弦会选择最近的标准音；偏差较大时，请手动选弦。</p><p><b>03 / 看指针微调</b>偏低时缓慢拧紧，偏高时缓慢放松；进入 ±5 音分的绿色区域即为音准合适。试听参考音时暂停检测，结束后自动恢复。</p></div><p class="guide-note">没有权限弹窗？请在 Chrome、Edge 或 Safari 中直接打开网页，并在地址栏的网站设置中允许麦克风。本地运行使用 localhost，远程部署使用 HTTPS。</p></section>
+      <aside class="tool-sidebar" aria-label="调音设置与提示">
+        <section class="side-card tuning-card"><div class="section-kicker">YOUR TUNING</div><h2>六根弦，各就其位</h2><div class="tuning-label"><span id="tuningName">标准调弦</span><b id="tuningSummary">E2 · A2 · D3 · G3 · B3 · E4</b></div><div class="string-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><label class="calibration">基准音 A4 <select id="a4" aria-label="A4 基准频率"><option value="432">432 Hz</option><option value="435">435 Hz</option><option value="440" selected>440 Hz</option><option value="442">442 Hz</option><option value="444">444 Hz</option></select></label><p>通常使用 440 Hz。和其他乐器一起练习时，记得统一基准音。</p></section>
+        <section class="side-card practice-card"><span class="section-kicker">A MOMENT OF FOCUS</span><h2>慢一点，听清每个音。</h2><ol class="practice-steps"><li><span>01</span><div><b>一次一根空弦</b><p>靠近麦克风，轻拨后等待声音稳定。</p></div></li><li><span>02</span><div><b>向中心慢慢靠近</b><p>小幅转动弦钮，不急着一次调准。</p></div></li><li><span>03</span><div><b>准了，就保持</b><p>进入绿色区域后，再拨一次确认。</p></div></li></ol><div class="quiet-note">好状态，从认真听见开始。</div></section>
+      </aside>
+      </div>
+      </div>
+      <div id="metronomePanel" role="tabpanel" aria-labelledby="metronomeTab" tabindex="0" hidden>
+        <div class="tool-layout">
+          <section class="metronome-card" aria-label="节拍器">
+            <div class="card-heading"><div><span class="section-kicker">02 / FIND YOUR RHYTHM</span><h2>每一拍，都稳稳落下</h2></div><span class="mini-badge" id="meterBadge">4/4</span></div>
+            <div class="metro-topline"><span class="signal-state"><span class="status-dot" id="metroStatusDot"></span><span id="metroState">准备开始</span></span><span id="barCount">从第一拍开始</span></div>
+            <div class="tempo-dial" id="tempoDial"><div class="dial-inner"><span class="dial-caption">TEMPO</span><label class="tempo-value"><input id="bpmInput" type="number" inputmode="numeric" min="30" max="240" step="1" value="90" aria-label="速度 BPM"><span>BPM</span></label><span class="tempo-name" id="tempoName">Andante · 行板</span></div><span class="dial-marker" aria-hidden="true"></span></div>
+            <div class="tempo-adjust"><button id="bpmDown" class="round-button" aria-label="速度减 1 BPM">−</button><div class="tempo-range"><input id="bpmRange" aria-label="速度滑杆" type="range" min="30" max="240" step="1" value="90"><div><span>30 <small>LARGO</small></span><span>240 <small>PRESTO</small></span></div></div><button id="bpmUp" class="round-button" aria-label="速度加 1 BPM">+</button></div>
+            <div class="tempo-presets" role="group" aria-label="常用速度"><button data-bpm="60">60</button><button data-bpm="90">90</button><button data-bpm="120">120</button><button data-bpm="160">160</button><button id="tapTempo" class="tap-button">点按测速 <span>TAP</span></button></div>
+            <div class="beat-section"><div class="beat-heading"><span>每一拍的位置</span><span id="beatPosition">等待开始</span></div><div class="beat-grid" id="beatGrid" role="group" aria-label="每拍重音设置"></div><p class="beat-legend"><span>◆ 重音</span><span>● 普通</span><span>− 静音</span><span>点击拍点切换</span></p></div>
+            <div class="metro-transport"><button id="metroToggle" class="primary-button" aria-pressed="false"><span class="transport-icon" aria-hidden="true">▶</span><span id="metroToggleLabel">开始节拍</span></button><span class="keyboard-hint"><kbd>SPACE</kbd> 开始 / 停止</span></div>
+            <p id="metroMessage" class="metro-message" role="status" aria-live="polite">准备好了，就从第一拍开始。</p><p id="metroError" class="error-message" role="alert" hidden></p><p id="metroStorage" class="storage-warning" role="status" hidden></p>
+          </section>
+          <aside class="tool-sidebar" aria-label="节拍设置">
+            <section class="side-card rhythm-settings"><span class="section-kicker">MAKE IT YOURS</span><h2>找到你的节奏</h2><span class="field-label">常用拍号</span><div class="meter-presets" id="meterPreset" role="group" aria-label="常用拍号"><button data-meter="2/4">2/4</button><button data-meter="3/4">3/4</button><button data-meter="4/4">4/4</button><button data-meter="5/4">5/4</button><button data-meter="6/8">6/8</button><button data-meter="7/8">7/8</button><button data-meter="9/8">9/8</button><button data-meter="12/8">12/8</button></div>
+            <div class="meter-fields"><label>每小节拍数<select id="beatsPerBar" aria-label="每小节拍数"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label><span>/</span><label>音符单位<select id="beatUnit" aria-label="拍号分母"><option value="2">二分音符</option><option value="4" selected>四分音符</option><option value="8">八分音符</option><option value="16">十六分音符</option></select></label></div><p id="beatUnitHint" class="setting-hint">每个四分音符算一拍</p>
+            <div class="setting-divider"></div><span class="field-label">每拍细分</span><div class="subdivision-options" role="group" aria-label="每拍细分"><button data-subdivision="1"><b>♩</b><span>一拍</span></button><button data-subdivision="2"><b>♫</b><span>二等分</span></button><button data-subdivision="3"><b>3</b><span>三连音</span></button><button data-subdivision="4"><b>4</b><span>四等分</span></button></div>
+            <div class="setting-divider"></div><label class="field-label" for="metroSound">节拍音色</label><select id="metroSound"><option value="click">清脆 · Click</option><option value="soft">柔和 · Soft</option></select><label class="volume-label" for="metroVolume">音量 <output id="volumeValue">65%</output></label><input id="metroVolume" type="range" min="0" max="100" step="1" value="65"><p class="setting-hint">设为 0%，也可以跟随视觉节拍练习。</p></section>
+            <section class="side-card rhythm-tip"><span class="tip-symbol" aria-hidden="true">♫</span><div><h2>先稳，再快。</h2><p>从舒适的速度开始，弹稳一段后，再增加 5 BPM。</p></div></section>
+          </aside>
+        </div>
+      </div>
+      <div id="scanPanel" role="tabpanel" aria-labelledby="scanTab" tabindex="0" hidden>
+        <div class="scan-intro"><div><span class="section-kicker">03 / FROM PAPER TO PLAY</span><h2>让纸上的旋律，响起来。</h2><p>清晰印刷六线谱 · 一行，最多四小节 · 识别后请校对</p></div><span class="lab-badge">EXPERIMENT / DEMO</span></div>
+        <div class="scan-layout">
+          <div class="scan-main">
+            <section class="scan-card" aria-label="上传与裁剪谱子">
+              <div class="scan-step-heading"><span class="step-number">01</span><div><h3>选一小段，慢慢练</h3><p>上传照片后，拖动框选一行完整的六条谱线。</p></div></div>
+              <div class="scan-upload" id="scanEmpty"><span class="scan-upload-art" aria-hidden="true">♬</span><strong>从一张谱子开始</strong><p>JPG / PNG / WebP，最多 10 MB<br>先试清晰、水平、没有手写批注的印刷谱。</p></div>
+              <div class="scan-upload-actions"><label class="scan-file-button">选择照片 / 拍照<input id="scanFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择六线谱照片"></label><button id="scanExample" class="secondary-button">试试示例谱 <span>↗</span></button><label class="scan-import-button">导入校对稿<input id="scanImport" type="file" accept="application/json,.json" aria-label="导入校对稿"></label></div>
+              <div id="scanWorkspace" hidden>
+                <div class="scan-image-heading"><span id="scanFileName">已选择图片</span><button id="scanResetCrop" class="text-button">重置选区</button></div>
+                <canvas id="scanCanvas" width="1000" height="300" aria-label="照片裁剪区域，可拖动框选或使用下方百分比输入"></canvas>
+                <div class="scan-crop-fields"><label>左边 %<input id="scanCropX" type="number" min="0" max="99" value="0" inputmode="decimal"></label><label>上边 %<input id="scanCropY" type="number" min="0" max="99" value="0" inputmode="decimal"></label><label>宽度 %<input id="scanCropW" type="number" min="1" max="100" value="100" inputmode="decimal"></label><label>高度 %<input id="scanCropH" type="number" min="1" max="100" value="100" inputmode="decimal"></label></div>
+                <label class="scan-rotation-label" for="scanRotation">微调水平 <output id="scanAngle">0°</output></label><input id="scanRotation" type="range" min="-5" max="5" step="0.25" value="0">
+                <div class="scan-recognize-actions"><button id="scanRecognize" class="primary-button">识别选区</button><button id="scanCancel" class="secondary-button" hidden>取消识别</button></div>
+                <p class="scan-privacy">仅把选区内的数字图片交给当前本机识别服务，不上传第三方，不保存照片。</p>
+              </div>
+              <p id="scanStatus" class="scan-status" role="status" aria-live="polite">先试试示例谱，熟悉识别与校对流程。</p><p id="scanError" class="error-message" role="alert" hidden></p>
+            </section>
+            <section class="scan-card" id="scanResult" aria-label="校对识别结果" hidden>
+              <div class="scan-step-heading"><span class="step-number">02</span><div><h3>对照原谱，把每个音确认好</h3><p id="scanResultSummary">识别结果待校对</p></div><button id="scanExport" class="text-button">导出校对稿 ↗</button></div>
+              <div class="scan-rhythm-notice"><b>时值尚未识别</b><span>新识别的发音位置默认八分音符。请校对品位、节奏和小节；未显示的音符可手动补入。</span></div>
+              <div id="scanOriginal" class="scan-original" hidden><span class="field-label">原图对照 · 高亮当前发音位置</span><canvas id="scanOverlay" width="1000" height="300" aria-label="裁剪后的原谱及音符定位"></canvas></div>
+              <div class="score-preview-wrap"><div id="scanScorePreview" class="score-preview" aria-label="识别后的六线谱预览"></div></div>
+              <div class="scan-events-heading"><span>选择发音位置</span><span>◆ 待校对　✓ 已确认</span></div><div id="scanEvents" class="scan-events" role="group" aria-label="选择要校对的发音位置"></div>
+              <div id="scanEditor" class="scan-editor">
+                <div class="scan-editor-heading"><b id="scanEventTitle">第 1 项</b><span id="scanConfidence">数字识别参考置信度</span></div>
+                <div class="scan-fret-fields"><label>1 弦 · 高 E<input id="scanFret1" type="text" inputmode="numeric" maxlength="2" aria-label="1 弦品位" placeholder="—"></label><label>2 弦 · B<input id="scanFret2" type="text" inputmode="numeric" maxlength="2" aria-label="2 弦品位" placeholder="—"></label><label>3 弦 · G<input id="scanFret3" type="text" inputmode="numeric" maxlength="2" aria-label="3 弦品位" placeholder="—"></label><label>4 弦 · D<input id="scanFret4" type="text" inputmode="numeric" maxlength="2" aria-label="4 弦品位" placeholder="—"></label><label>5 弦 · A<input id="scanFret5" type="text" inputmode="numeric" maxlength="2" aria-label="5 弦品位" placeholder="—"></label><label>6 弦 · 低 E<input id="scanFret6" type="text" inputmode="numeric" maxlength="2" aria-label="6 弦品位" placeholder="—"></label></div>
+                <p class="setting-hint">0 表示空弦；空白表示不弹；同一项多根弦有数字时同时发声；全空白为休止。</p>
+                <div class="scan-event-settings"><label>所在小节<select id="scanEventMeasure" aria-label="当前事件所在小节"></select></label><label>时值<select id="scanDuration" aria-label="当前事件时值"><option value="0.25">十六分 · ¼ 拍</option><option value="0.5" selected>八分 · ½ 拍</option><option value="0.75">附点八分 · ¾ 拍</option><option value="1">四分 · 1 拍</option><option value="1.5">附点四分 · 1½ 拍</option><option value="2">二分 · 2 拍</option><option value="3">附点二分 · 3 拍</option><option value="4">全音符 · 4 拍</option></select></label></div>
+                <div class="scan-editor-actions"><button id="scanReviewEvent" class="secondary-button">确认这一项 ✓</button><button id="scanMoveLeft" class="secondary-button" aria-label="当前项向前移动">← 前移</button><button id="scanMoveRight" class="secondary-button" aria-label="当前项向后移动">后移 →</button><button id="scanDeleteEvent" class="text-button">删除当前项</button></div>
+              </div>
+              <div class="scan-add-actions"><button id="scanAddEvent" class="secondary-button">＋ 添加音符 / 休止</button><button id="scanAddBar" class="text-button">＋ 添加小节</button></div>
+              <ul id="scanIssues" class="scan-issues" aria-label="待核对事项"></ul>
+            </section>
+          </div>
+          <aside class="tool-sidebar" aria-label="识谱说明与试听">
+            <section class="side-card scan-playback"><span class="section-kicker">LISTEN & CHECK</span><h2>听一听，再弹一遍</h2><div class="scan-playback-fields"><label>速度 BPM<input id="scanBpm" type="number" min="30" max="240" value="80" inputmode="numeric"></label><label>拍号<select id="scanMeter"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option><option value="6/8">6/8</option></select></label><label>变调夹<input id="scanCapo" type="number" min="0" max="12" value="0" inputmode="numeric"></label></div><p class="setting-hint">标准调弦 E A D G B E · A4 = 440 Hz<br>BPM 按四分音符计，独立于节拍器设置。</p><label class="scan-confirm"><input id="scanConfirm" type="checkbox" disabled><span>我已对照原谱核对品位与时值，按当前校对稿试听。</span></label><button id="scanPlay" class="primary-button" disabled><span id="scanPlayLabel">试听校对稿</span></button><p id="scanPlaybackStatus" class="scan-status" role="status" aria-live="polite">完成识别与校对后，开始试听。</p><div class="setting-divider"></div><span class="field-label">识别服务</span><p id="scanService">进入实验页后检查本机服务。</p><button id="scanCheckService" class="text-button">重新检查 ↻</button></section>
+            <section class="side-card scan-scope"><span class="section-kicker">SMALL STEPS, REAL NOTES</span><h2>这是一个小范围实验</h2><ul><li>一行完整六条线，最多四小节。</li><li>数字品位 0–24，可识别同位置和弦。</li><li>先把谱线调水平，再框选。</li><li>暂不识别时值、推弦、滑音和击勾弦。</li></ul><p>识别会有遗漏和误读。示例谱也走真实识别流程，结果不预填。</p><p class="scan-draft-note">照片与校对稿暂存于本页，刷新会清除。离开前可导出 JSON 校对稿；导出不含照片。</p></section>
+          </aside>
+        </div>
+      </div>
+      <section class="offline-panel" aria-label="手机离线使用">
+        <div class="offline-summary"><span class="offline-state" id="offlineStatus" role="status" aria-live="polite">正在准备离线使用…</span><button id="installHelpButton" class="text-button" aria-expanded="false" aria-controls="installHelp">安装到手机 ↗</button></div>
+        <p id="offlineDetail" class="offline-detail" hidden></p>
+        <div class="offline-actions"><button class="text-button" id="retryOffline">重新准备离线</button><button class="text-button" id="refreshOffline" hidden>更新页面</button></div>
+        <div class="install-help" id="installHelp" hidden><h2>一次安装，随时练习</h2><ol><li>首次联网，用 iPhone Safari 打开本页，等上方显示「离线已就绪」。</li><li>点 Safari 的分享按钮，再选「添加到主屏幕」。如果出现「作为网页 App 打开」，请开启。</li><li>保持联网，从主屏幕打开「弦准」，再次确认「离线已就绪」，并开启一次麦克风、允许访问。</li><li>之后可开启飞行模式，从主屏幕重新打开调音或使用节拍器；无需电脑或网络。</li></ol><p>请使用普通浏览模式。准备失败时点击「重新准备离线」，无需清除网站数据，已保存的配置集会保留。系统回收网站数据后，需要联网重新准备。</p></div>
+      </section>
+      <section id="guide" class="guide" hidden><h2>三步，调好你的吉他</h2><div class="guide-steps"><p><b>01 / 允许麦克风</b>点击「开启麦克风」，在浏览器提示中允许访问。尽量靠近麦克风，保持环境安静。</p><p><b>02 / 逐根拨弦</b>按 6 → 1 弦依次弹奏空弦。自动识弦会选择最近的标准音；偏差较大时，请手动选弦。</p><p><b>03 / 看指针微调</b>偏低时缓慢拧紧，偏高时缓慢放松；进入 ±5 音分的绿色区域即为音准合适。试听参考音时暂停检测，结束后自动恢复。</p></div><h2 class="metro-guide-heading">跟着节拍，开始练习</h2><p>切换到「节拍器」，设置速度和拍号，再点击「开始节拍」。BPM 按拍号分母的音符计数：6/8 的 90 BPM 是每分钟 90 个八分音符。点击拍点可切换重音、普通与静音；细分不会改变 BPM。切换工具或进入后台会停止声音，返回后需手动开始。</p><p class="guide-note">没有权限弹窗？请在 Chrome、Edge 或 Safari 中直接打开网页，并在地址栏的网站设置中允许麦克风。本地运行使用 localhost，远程部署使用 HTTPS。</p></section>
     </main>
     <footer><span>弦准 <span class="footer-dot">/</span> 留一点时间，听见好声音。</span><span>LOCAL AUDIO · NO UPLOAD</span></footer>
   </div>

@@ -7,7 +7,8 @@ catch (_) { savedState = { current: standardTuning(), sets: [] }; storageWarning
 let strings = savedState.current.strings, a4 = savedState.current.a4, sets = savedState.sets;
 let mode = 'auto', selected = strings[0], active = false, starting = false;
 let context, stream, source, analyser, frame, samples, generation = 0;
-let history = [], lastSignal = 0, lastProcess = 0, toneUntil = 0, toneTimer, oscillator, toneGain;
+let history = [], lastSignal = 0, lastProcess = 0, toneUntil = 0, toneTimer, oscillator, toneGain, toneGeneration = 0;
+let tunerVisible = true, toneStarting = false;
 for (let i = 0; i <= 50; i++) { const tick = document.createElement('i'); if (i % 5 === 0) tick.className = 'major'; $('ticks').append(tick); }
 function renderStrings() {
   $('strings').replaceChildren(...strings.map(s => {
@@ -72,15 +73,18 @@ function processAudio(time) {
 }
 function showError(text) { $('error').textContent = text; $('error').hidden = false; }
 function getContext() { if (!context || context.state === 'closed') context = new (window.AudioContext || window.webkitAudioContext)(); return context; }
+function suspendIdleContext() {
+  if (!active && !starting && !toneStarting && !oscillator && context?.state === 'running') context.suspend().catch(() => {});
+}
 async function start() {
-  if (starting || active) return;
+  if (starting || active || !tunerVisible || document.hidden) return;
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { showError('当前环境不能使用麦克风。请用 Chrome、Edge 或 Safari 直接打开 HTTPS 网页，或使用 localhost 本地地址。'); return; }
   starting = true; const request = ++generation;
   $('error').hidden = true; $('micButton').querySelector('span').textContent = '取消麦克风请求'; $('connectionStatus').textContent = '请允许麦克风权限';
   let pending;
   try {
     await getContext().resume();
-    if (request !== generation) return;
+    if (request !== generation) { suspendIdleContext(); return; }
     pending = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
     if (request !== generation) { pending.getTracks().forEach(t => t.stop()); return; }
     stream = pending; source = context.createMediaStreamSource(stream); analyser = context.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0;
@@ -105,6 +109,8 @@ function stop() {
   if (context?.state === 'running') context.suspend().catch(() => {});
 }
 function stopTone() {
+  toneGeneration++;
+  toneStarting = false;
   clearTimeout(toneTimer);
   if (oscillator) { try { oscillator.stop(); } catch (_) {} oscillator.disconnect(); oscillator = null; }
   toneGain?.disconnect(); toneGain = null; toneUntil = 0;
@@ -112,17 +118,26 @@ function stopTone() {
   $('referenceButton').querySelector('span').textContent = referenceLabel();
 }
 async function playReference() {
-  if (oscillator) { stopTone(); resetReading(); return; }
+  if (!tunerVisible || document.hidden) return;
+  if (oscillator || toneStarting) { stopTone(); suspendIdleContext(); resetReading(); return; }
+  stopTone();
+  const request = toneGeneration; toneStarting = true;
   try {
-    await getContext().resume(); stopTone();
+    await getContext().resume();
+    if (request !== toneGeneration || !tunerVisible || document.hidden) { suspendIdleContext(); return; }
+    toneStarting = false;
     const now = context.currentTime;
     oscillator = context.createOscillator(); toneGain = context.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = targetFrequency(selected, a4);
     toneGain.gain.setValueAtTime(0, now); toneGain.gain.linearRampToValueAtTime(0.15, now + 0.04); toneGain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
     oscillator.connect(toneGain); toneGain.connect(context.destination); oscillator.start(now); oscillator.stop(now + 1.9);
     toneUntil = performance.now() + 2500; resetReading('正在播放参考音，检测暂时暂停');
     $('referenceButton').querySelector('span').textContent = '停止参考音'; $('referenceButton').setAttribute('aria-pressed', 'true');
-    toneTimer = setTimeout(() => { stopTone(); resetReading(); }, 2500);
-  } catch (_) { showError('无法播放参考音，请检查浏览器的音频播放权限。'); }
+    toneTimer = setTimeout(() => { stopTone(); suspendIdleContext(); resetReading(); }, 2500);
+  } catch (_) {
+    if (request !== toneGeneration) return;
+    stopTone(); suspendIdleContext();
+    if (tunerVisible) showError('无法播放参考音，请检查浏览器的音频播放权限。');
+  }
 }
 $('micButton').addEventListener('click', () => active || starting ? stop() : start());
 $('autoMode').addEventListener('click', () => { stopTone(); setMode('auto'); resetReading(); });
@@ -136,6 +151,7 @@ $('helpButton').setAttribute('aria-expanded', 'false');
 $('helpButton').addEventListener('click', () => { $('guide').hidden = !$('guide').hidden; $('helpButton').setAttribute('aria-expanded', String(!$('guide').hidden)); if (!$('guide').hidden) $('guide').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { const wasActive = active || starting; stop(); if (wasActive) $('pitchStatus').textContent = '页面切到后台后已暂停，请重新开启麦克风'; } });
 window.addEventListener('pagehide', stop);
+document.addEventListener('toolchange', event => { tunerVisible = event.detail.tool === 'tuner'; if (!tunerVisible) stop(); });
 
 function currentTuning() { return { a4, strings }; }
 function sameTuning(a, b) { return a.a4 === b.a4 && a.strings.every((s, i) => s.mode === b.strings[i].mode && (s.mode === 'hz' ? s.hz === b.strings[i].hz : s.midi === b.strings[i].midi)); }

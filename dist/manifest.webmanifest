@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "弦准 · 离线吉他调音器",
+  "name": "弦准 · 调音与节拍",
   "short_name": "弦准",
-  "description": "安装后离线使用，手机麦克风调音，音频仅在本地处理。",
+  "description": "你的随身练习室：离线吉他调音、多拍号节拍器，音频仅在本地处理。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#151917",
-  "theme_color": "#151917",
+  "background_color": "#101714",
+  "theme_color": "#101714",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

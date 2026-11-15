@@ -55,8 +55,8 @@
   }
   function ready(result, extra = '') {
     const updated = result.version !== pageVersion;
-    show(navigator.onLine ? '离线已就绪 · 可断网使用' : '离线模式 · 可以正常调音', true,
-      extra || (updated ? '新版已准备好，点击「更新页面」即可使用；已保存的配置集会保留。' : '已验证离线页面和全部调音资源。'));
+    show(navigator.onLine ? '离线已就绪 · 可断网使用' : '离线模式 · 调音与节拍均可使用', true,
+      extra || (updated ? '新版已准备好，点击「更新页面」即可使用；已保存的配置集会保留。' : '调音、节拍与校对稿试听可离线使用。照片识别需本机服务运行。'));
     refresh.hidden = !updated;
   }
   function waitForControl(registration) {

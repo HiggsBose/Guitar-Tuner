@@ -1,0 +1,24 @@
+{
+  "name": "guitar-tuner",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HiggsBose/guitar-tuner.git"
+  },
+  "description": "弦准：支持自定义调弦与多拍号节拍器的离线练习工具",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build-offline.cjs",
+    "prestart": "npm run build",
+    "start": "node server.cjs",
+    "test": "npm run build && node test-pitch.cjs && node test-tuning.cjs && node test-metronome.cjs && node test-audio-ui.cjs && node test-tab-score.cjs && node test-tab-api.cjs && node test-tab-player.cjs && node test-tab-ui.cjs && node test-tab-ocr.cjs && node test-offline.cjs && node test-offline-ui.cjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "7.0.0"
+  }
+}
