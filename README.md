@@ -2,6 +2,12 @@
 
 前端使用纯 HTML/CSS/JavaScript。调音器通过 Web Audio 与 YIN 算法检测音高，节拍器使用 Web Audio 时间轴播放；音频不录制、不上传。两个工具均支持离线。新增「识谱实验」用本机 Node 服务识别清晰印刷六线谱，依赖 Tesseract.js 与随项目安装的英文数字模型。
 
+## 在线使用
+
+打开 **[弦准 · GitHub Pages](https://higgsbose.github.io/Guitar-Tuner/)** 即可使用，无需安装 Node.js 或登录 GitHub。点击「开启麦克风」并允许权限后可调音；节拍器、JSON 校对稿导入/编辑/试听也可直接使用。页面显示「离线已就绪」后可断网使用。
+
+GitHub Pages 只托管静态文件，**不支持运行本项目的 Node OCR 服务**。在线版无法识别新照片（包括示例图片），会显示识别服务未连接；需要识谱时，请按下方步骤在电脑本地运行，并打开本地地址。
+
 ## 页面与操作规范（后续开发必读）
 
 - [页面设计与交互规范](docs/design-system.md)：深色鼠尾草绿视觉、组件、响应式布局、Tab、拍号语义、音频生命周期及验收标准。
@@ -63,10 +69,10 @@ guitar-tuner/
 
 ## iPhone 独立离线使用（推荐）
 
-以下是原公开版本的安装入口。本次本地改动尚未发布，线上功能以实际版本为准。识谱服务目前仅监听电脑本机，不提供手机访问入口；可先将手机照片传到电脑后选择文件。
+使用 GitHub Pages 的 HTTPS 入口安装。识谱服务目前仅监听电脑本机，不提供手机访问入口；可先将手机照片传到电脑后选择文件。
 
-1. 首次联网，用 Safari 打开 https://six-strings-tuner-m7k29.fizzy-jelly-1687.chatgpt.site/?share=1 。该入口已公开，无需登录。
-2. 等页面顶部出现「离线已就绪」。
+1. 首次联网，用 Safari 打开 https://higgsbose.github.io/Guitar-Tuner/ 。该入口已公开，无需登录。
+2. 等页底出现「离线已就绪」。
 3. Safari → 分享 → 添加到主屏幕；若有「作为网页 App 打开」选项，请开启。
 4. 保持联网，从主屏幕打开「弦准」，再次确认「离线已就绪」，点击「开启麦克风」并允许访问。
 5. 开启飞行模式，从主屏幕重新打开，逐根拨弦调音。完成缓存后，调音不依赖电脑或在线服务器。
@@ -96,6 +102,10 @@ guitar-tuner/
 部署时使用 HTTPS，静态文件位于 `dist/`。独立打开页面；嵌入其他网页时，宿主还需授予 iframe 麦克风权限。
 
 ## 修改与自行部署
+
+仓库通过 [Deploy GitHub Pages](.github/workflows/deploy-pages.yml) 自动部署：推送到 `main` 或在 GitHub Actions 中手动运行工作流后，执行 `npm ci`、`npm test`（含离线构建），测试通过才发布 `dist/`。部署任务使用 GitHub 内置短期令牌，无需添加个人访问令牌。Node 依赖、OCR 模型、测试样本及服务端文件不上传到 Pages。
+
+首次为自己的 fork 启用时，在仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，再运行上述工作流。页面、图标、manifest 和 Service Worker 均使用相对路径，支持 `/Guitar-Tuner/` 等项目子目录。原 Sites 托管配置保留，GitHub Pages 工作流仅发布到 GitHub。
 
 修改 `dist/` 文件后运行 `node build-offline.cjs`，按文件内容生成新的离线缓存版本，再部署整个 `dist/` 到支持 HTTPS 的静态托管服务即可。调音器、节拍器和校对稿试听不需要后端；**照片识别需要本机 Node OCR 服务**，只发布静态目录不会获得识别能力。当前服务仅限 localhost / 127.0.0.1，不能直接作为公网 OCR 后端部署。自行托管版没有内置账号登录功能。
 
