@@ -66,6 +66,7 @@
     generation++; running = false; pending = false;
     clearInterval(timer); cancelAnimationFrame(frame); clearVoices(); resetVisuals(); updateTransport();
     if (audio?.state === 'running') audio.suspend().catch(() => {});
+    AudioRoute.end('metronome');
     if (reason) message(reason);
   }
   function schedule(event) {
@@ -114,6 +115,7 @@
     if (running || pending || activeTool !== 'metronome' || document.hidden) return;
     const token = ++generation; pending = true; updateTransport(); $('metroError').hidden = true;
     try {
+      AudioRoute.begin('metronome', 'playback');
       if (!audio || audio.state === 'closed') {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) throw new Error('unsupported');

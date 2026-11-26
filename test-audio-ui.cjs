@@ -22,11 +22,13 @@ class Element {
   replaceChildren(...nodes) { this.children = nodes; this.options = nodes; }
   add(node) { this.options.push(node); }
   querySelector(selector) { if (!this.queries.has(selector)) this.queries.set(selector, new Element()); return this.queries.get(selector); }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   focus() { this.focused = true; }
   scrollIntoView() {}
   closest() { return null; }
 }
-function harness({ delayed = false, raw = null, noStorage = false, tuner = false, oscillatorFailure = false } = {}) {
+function harness({ delayed = false, raw = null, noStorage = false, tuner = false, oscillatorFailure = false, decode, audioSession } = {}) {
   const elements = new Map(), selectors = new Map(), contexts = [], intervals = new Map(), frames = new Map();
   let uid = 0, written = null, micResolve;
   const html = fs.readFileSync('dist/index.html', 'utf8');
@@ -34,6 +36,7 @@ function harness({ delayed = false, raw = null, noStorage = false, tuner = false
   const get = id => { assert.ok(elements.has(id), `Missing page element ${id}`); return elements.get(id); };
   get('tunerTab').setAttribute('aria-selected', 'true'); get('metronomeTab').setAttribute('aria-selected', 'false');
   get('metronomePanel').hidden = true; get('error').hidden = true;
+  if (tuner) { get('toneDuration').value = '5'; get('toneVolume').value = '60'; }
   get('a4').options = [432, 435, 440, 442, 444].map(v => ({ value: String(v) }));
   for (const [attr, key] of [['bpm', 'bpm'], ['meter', 'meter'], ['subdivision', 'subdivision']]) {
     selectors.set(`[data-${attr}]`, [...html.matchAll(new RegExp(`data-${attr}="([^"]+)"`, 'g'))].map(match => { const el = new Element(); el.dataset[key] = match[1]; return el; }));
@@ -46,8 +49,9 @@ function harness({ delayed = false, raw = null, noStorage = false, tuner = false
     exponentialRampToValueAtTime(v) { this.value = v; } setTargetAtTime(v) { this.value = v; }
   }
   class Audio {
-    constructor() { this.currentTime = 0; this.state = 'suspended'; this.destination = {}; this.nodes = []; this.gains = []; this.resumes = []; this.listeners = {}; contexts.push(this); }
+    constructor() { this.currentTime = 0; this.state = 'suspended'; this.destination = {}; this.nodes = []; this.gains = []; this.resumes = []; this.listeners = {}; this.sessionType = audioSession?.type; contexts.push(this); }
     resume() { return new Promise(resolve => { const done = () => { this.state = 'running'; resolve(); }; if (delayed) this.resumes.push(done); else done(); }); }
+    close() { this.state = 'closed'; return Promise.resolve(); }
     suspend() { this.state = 'suspended'; return Promise.resolve(); }
     addEventListener(name, fn) { this.listeners[name] = fn; }
     createGain() { const node = { gain: new Param(), connect() {}, disconnect() { this.disconnected = true; } }; this.gains.push(node); return node; }
@@ -56,14 +60,21 @@ function harness({ delayed = false, raw = null, noStorage = false, tuner = false
       const node = { frequency: new Param(), connect() {}, disconnect() { this.disconnected = true; }, start(time) { this.startTime = time; }, stop(time) { this.stopTime = time ?? 0; } };
       this.nodes.push(node); return node;
     }
+    async decodeAudioData(data) { return decode ? decode(data) : { sample: data }; }
+    createBufferSource() {
+      const node = this.createOscillator();
+      node.playbackRate = new Param();
+      return node;
+    }
     createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
     createAnalyser() { return { fftSize: 4096 }; }
   }
   const window = new Element(); window.AudioContext = Audio; window.isSecureContext = true;
   const sandbox = {
-    document, window, MetronomeCore, Pitch, TuningStore,
+    document, window, MetronomeCore, Pitch, TuningStore, AbortController,
+    fetch: async url => ({ ok: true, arrayBuffer: async () => url }),
     localStorage: { getItem: () => raw, setItem(k, v) { if (noStorage) throw new Error('Storage unavailable'); written = v; } },
-    navigator: { mediaDevices: { getUserMedia: () => new Promise(resolve => { micResolve = resolve; }) } },
+    navigator: { audioSession, mediaDevices: { getUserMedia: () => new Promise(resolve => { micResolve = resolve; }) } },
     CustomEvent: class { constructor(type, data) { this.type = type; this.detail = data.detail; } },
     Option: function (text, value) { this.textContent = text; this.value = value; },
     performance: { now: () => 1000 }, matchMedia: () => ({ matches: true }),
@@ -72,10 +83,11 @@ function harness({ delayed = false, raw = null, noStorage = false, tuner = false
     requestAnimationFrame(fn) { frames.set(++uid, fn); return uid; }, cancelAnimationFrame: id => frames.delete(id),
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync('dist/audio-session.js', 'utf8'), sandbox);
   for (const name of tuner ? ['app.js', 'metronome.js', 'navigation.js'] : ['metronome.js', 'navigation.js']) vm.runInContext(fs.readFileSync('dist/' + name, 'utf8'), sandbox, { filename: name });
   return { get, contexts, intervals, frames, document, window, selectors, written: () => written, resolveMic: stream => micResolve(stream) };
 }
-const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 const open = async app => { await app.get('metronomeTab').fire('click'); };
 (async () => {
   const app = harness(); await open(app); await app.get('metroToggle').fire('click'); await settle();
@@ -121,33 +133,70 @@ const open = async app => { await app.get('metronomeTab').fire('click'); };
   await key.get('scanTab').fire('keydown', { key: 'ArrowLeft' }); assert.equal(key.get('metronomePanel').hidden, false);
   await key.get('metronomeTab').fire('keydown', { key: 'End' }); assert.equal(key.get('scanPanel').hidden, false);
 
-  // Tuner cancellation uses the same real navigation event, with deferred device promises.
-  const tuner = harness({ tuner: true, delayed: true });
-  const reference = tuner.get('referenceButton').fire('click'); await settle();
-  await open(tuner); tuner.contexts[0].resumes.shift()(); await reference; await settle();
-  assert.equal(tuner.contexts[0].nodes.length, 0, 'Reference must not start after leaving tuner');
-  assert.equal(tuner.contexts[0].state, 'suspended', 'Canceled reference must release resumed audio context');
-  const delayedMic = harness({ tuner: true, delayed: true });
-  await delayedMic.get('micButton').fire('click'); await open(delayedMic);
-  delayedMic.contexts[0].resumes.shift()(); await settle();
-  assert.equal(delayedMic.contexts[0].state, 'suspended', 'Canceled microphone resume must release its context');
-  const refCancel = harness({ tuner: true, delayed: true });
-  await refCancel.get('referenceButton').fire('click'); await refCancel.get('referenceButton').fire('click');
-  refCancel.contexts[0].resumes.shift()(); await settle();
-  assert.equal(refCancel.contexts[0].nodes.length, 0, 'Second reference click cancels pending start');
-  const newer = harness({ tuner: true, delayed: true });
-  await newer.get('referenceButton').fire('click'); await open(newer); await newer.get('tunerTab').fire('click');
-  await newer.get('referenceButton').fire('click');
-  newer.contexts[0].resumes.shift()(); await settle();
-  assert.equal(newer.contexts[0].state, 'running', 'Stale continuation must not suspend a newer pending reference');
-  newer.contexts[0].resumes.shift()(); await settle(); assert.equal(newer.contexts[0].nodes.length, 1);
-  const mic = harness({ tuner: true }); await mic.get('micButton').fire('click'); await settle();
-  await open(mic); let stopped = false;
-  mic.resolveMic({ getTracks: () => [{ stop() { stopped = true; } }] }); await settle();
-  assert.equal(stopped, true, 'Late microphone stream must be released');
-  assert.equal(mic.get('connectionStatus').textContent, '麦克风未开启');
+  const session = { type: 'auto' };
+  const player = harness({ tuner: true, audioSession: session });
+  const click = (app, id) => app.get(id).fire('click');
+  click(player, 'micButton'); await settle();
+  assert.equal(player.contexts[0].sessionType, 'play-and-record', 'Capture starts in the input session');
+  let stopped = false;
+  const track = { stop() { stopped = true; }, addEventListener() {} };
+  player.resolveMic({ getTracks: () => [track], getAudioTracks: () => [track] }); await settle();
+  click(player, 'referenceButton');
+  assert.equal(stopped, true, 'Opening player must release microphone tracks before output');
+  assert.equal(player.contexts[0].state, 'closed');
+  assert.equal(player.get('referenceDialog').open, true);
+  click(player, 'toneToggle'); await settle();
+  const output = player.contexts[1];
+  assert.equal(output.sessionType, 'playback', 'Request media output before creating the reference context');
+  assert.equal(output.nodes.length, 1);
+  assert.equal(output.nodes[0].loop, true, 'Repeat the recorded pick attack on the audio clock');
+  assert.equal(output.nodes[0].buffer.sample, 'audio/E2.wav');
+  assert.equal(output.nodes[0].playbackRate.value, 1);
+  assert.equal(output.nodes[0].stopTime, undefined, 'Continuous tone has no scheduled end');
+  output.currentTime = 2;
+  click(player, 'toneToggle');
+  assert.equal(output.state, 'closed');
+  assert.equal(session.type, 'auto', 'Pausing releases the media session');
+  player.get('toneMode').value = 'timed'; player.get('toneMode').fire('change');
+  click(player, 'toneToggle'); await settle();
+  const resumed = player.contexts[2];
+  assert.equal(resumed.nodes[0].stopTime, 5, 'Each timed play starts a fresh duration');
+  player.get('toneVolume').value = '0'; player.get('toneVolume').fire('input');
+  assert.equal(resumed.gains[0].gain.value, 0);
+  player.get('toneDuration').value = '8'; player.get('toneDuration').fire('input');
+  assert.equal(resumed.nodes[0].stopTime, 8);
+  click(player, 'toneBack');
+  assert.equal(resumed.state, 'closed'); assert.equal(player.get('referenceDialog').open, false);
+  click(player, 'micButton'); await settle();
+  click(player, 'referenceButton'); click(player, 'toneToggle'); await settle();
+  let lateStopped = false;
+  session.type = 'play-and-record'; // Model an OS capture grant arriving after playback starts.
+  player.resolveMic({ getTracks: () => [{ stop() { lateStopped = true; } }] }); await settle();
+  assert.equal(lateStopped, true);
+  assert.equal(session.type, 'playback', 'After disposing of a late input track restore current output');
+  assert.equal(player.contexts.at(-1).state, 'running');
+  await open(player); assert.equal(player.contexts.at(-1).state, 'closed');
+  click(player, 'metroToggle'); await settle();
+  assert.equal(player.contexts.at(-1).sessionType, 'playback');
+  click(player, 'metroToggle'); assert.equal(session.type, 'auto');
+
+  const pendingTone = harness({ tuner: true, delayed: true });
+  click(pendingTone, 'referenceButton'); click(pendingTone, 'toneToggle');
+  click(pendingTone, 'toneToggle'); click(pendingTone, 'toneToggle');
+  pendingTone.contexts[0].resumes.shift()(); await settle();
+  assert.equal(pendingTone.contexts[0].nodes.length, 0);
+  pendingTone.contexts[1].resumes.shift()(); await settle();
+  assert.equal(pendingTone.contexts[1].nodes.length, 1);
+  pendingTone.document.hidden = true; pendingTone.document.fire('visibilitychange');
+  assert.equal(pendingTone.contexts[1].state, 'closed');
+  let resolveDecode;
+  const loading = harness({ tuner: true, decode: () => new Promise(resolve => { resolveDecode = resolve; }) });
+  click(loading, 'referenceButton'); click(loading, 'toneToggle'); await settle();
+  click(loading, 'toneBack'); resolveDecode({}); await settle();
+  assert.equal(loading.contexts[0].nodes.length, 0, 'Closing during decode must never start a late pluck');
+  assert.equal(loading.contexts[0].state, 'closed');
   const failure = harness({ tuner: true, oscillatorFailure: true });
-  await failure.get('referenceButton').fire('click'); await settle();
-  assert.equal(failure.get('error').hidden, false, 'Reference audio errors must remain visible');
+  click(failure, 'referenceButton'); click(failure, 'toneToggle'); await settle();
+  assert.match(failure.get('toneStatus').textContent, /重试/);
   console.log('Passed audio/UI: schedule, meter restart, mute, volume, persistence, invalid input, background/tab stop, pending/rapid startup, keyboard, tuner cancellation and device failure.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

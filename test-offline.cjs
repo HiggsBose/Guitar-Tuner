@@ -24,7 +24,8 @@ function environment() {
   await env.event('install'); await env.event('activate');
   assert.deepEqual(env.lifecycle(), { claimed: true, skipped: true });
   assert.equal(env.status().ready, true); assert.equal(env.status('REPAIR_OFFLINE').protocol, 2);
-  const files = ['index.html', 'styles.css', 'pitch.js', 'tuning-store.js', 'app.js', 'metronome-core.js', 'metronome.js', 'tab-scan.css', 'tab-score.js', 'tab-image.js', 'tab-player.js', 'tab-scan.js', 'navigation.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  const files = ['index.html', 'styles.css', 'audio-session.js', 'pitch.js', 'tuning-store.js', 'app.js', 'metronome-core.js', 'metronome.js', 'tab-scan.css', 'tab-score.js', 'tab-image.js', 'tab-player.js', 'tab-scan.js', 'navigation.js', 'offline.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
+    'audio/E2.wav', 'audio/A2.wav', 'audio/D3.wav', 'audio/G3.wav', 'audio/B3.wav', 'audio/E4.wav'];
   for (const runtime of [env, environment()]) { // Browser terminating and restarting the worker must not lose assets.
     for (const name of files) {
       const response = runtime.request(scope + name + '?v=4');

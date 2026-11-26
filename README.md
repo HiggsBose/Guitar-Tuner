@@ -4,6 +4,8 @@
 
 ## 在线使用
 
+[弦准 · ChatGPT Sites](https://xianzhun-guitar-studio-n4p7.silver-lotus-6068.chatgpt.site) 提供参考音播放器、调音器和节拍器。新照片识别需要电脑上的本地服务。
+
 打开 **[弦准 · GitHub Pages](https://higgsbose.github.io/Guitar-Tuner/)** 即可使用，无需安装 Node.js 或登录 GitHub。点击「开启麦克风」并允许权限后可调音；节拍器、JSON 校对稿导入/编辑/试听也可直接使用。页面显示「离线已就绪」后可断网使用。
 
 GitHub Pages 只托管静态文件，**不支持运行本项目的 Node OCR 服务**。在线版无法识别新照片（包括示例图片），会显示识别服务未连接；需要识谱时，请按下方步骤在电脑本地运行，并打开本地地址。
@@ -57,7 +59,7 @@ guitar-tuner/
 ├── tab-api.cjs / tab-ocr*.cjs 本机 OCR、输入限制、取消与超时
 ├── test-*.cjs               音高、配置、离线及失败重试测试
 ├── package.json             运行、构建与测试入口
-├── .openai/hosting.json     原公开站点的托管配置
+├── .openai/hosting.json     当前 ChatGPT Sites 站点的托管配置
 └── README.md                开发与使用说明
 ```
 
@@ -97,15 +99,19 @@ guitar-tuner/
 
 需要 Node.js。在本目录运行 `node server.cjs`，用浏览器打开 http://localhost:4173 ，点击「开启麦克风」并允许权限。
 
+点击「试听参考音」打开播放器并释放麦克风。默认循环播放钢弦木吉他的单次拨弦录音，标准调弦时约每 1.6 秒拨一次，可实时调音量、暂停或改为定时停止（1–60 秒）。返回调音器后可手动重新开启麦克风。
+
 默认六弦标准调音 E2 / A2 / D3 / G3 / B3 / E4；支持自动识弦、手动锁弦、参考音以及 A4 基准频率设置。音准区间为 ±5 音分。网页切到后台会停止麦克风。
 
 部署时使用 HTTPS，静态文件位于 `dist/`。独立打开页面；嵌入其他网页时，宿主还需授予 iframe 麦克风权限。
+
+参考音使用 Meta Steel Guitar 的六根空弦实录（CC0），已裁剪、校音并随离线包分发。自定义音高以最接近的采样变调播放。[原始采样与许可](https://github.com/facebookincubator/Meta-open-sound)
 
 ## 修改与自行部署
 
 仓库通过 [Deploy GitHub Pages](.github/workflows/deploy-pages.yml) 自动部署：推送到 `main` 或在 GitHub Actions 中手动运行工作流后，执行 `npm ci`、`npm test`（含离线构建），测试通过才发布 `dist/`。部署任务使用 GitHub 内置短期令牌，无需添加个人访问令牌。Node 依赖、OCR 模型、测试样本及服务端文件不上传到 Pages。
 
-首次为自己的 fork 启用时，在仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，再运行上述工作流。页面、图标、manifest 和 Service Worker 均使用相对路径，支持 `/Guitar-Tuner/` 等项目子目录。原 Sites 托管配置保留，GitHub Pages 工作流仅发布到 GitHub。
+首次为自己的 fork 启用时，在仓库 Settings → Pages → Build and deployment 中选择 **GitHub Actions**，再运行上述工作流。页面、图标、manifest 和 Service Worker 均使用相对路径，支持 `/Guitar-Tuner/` 等项目子目录。Sites 托管配置指向当前练习室，GitHub Pages 工作流仅发布到 GitHub。
 
 修改 `dist/` 文件后运行 `node build-offline.cjs`，按文件内容生成新的离线缓存版本，再部署整个 `dist/` 到支持 HTTPS 的静态托管服务即可。调音器、节拍器和校对稿试听不需要后端；**照片识别需要本机 Node OCR 服务**，只发布静态目录不会获得识别能力。当前服务仅限 localhost / 127.0.0.1，不能直接作为公网 OCR 后端部署。自行托管版没有内置账号登录功能。
 

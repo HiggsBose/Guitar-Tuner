@@ -7,8 +7,11 @@ catch (_) { savedState = { current: standardTuning(), sets: [] }; storageWarning
 let strings = savedState.current.strings, a4 = savedState.current.a4, sets = savedState.sets;
 let mode = 'auto', selected = strings[0], active = false, starting = false;
 let context, stream, source, analyser, frame, samples, generation = 0;
-let history = [], lastSignal = 0, lastProcess = 0, toneUntil = 0, toneTimer, oscillator, toneGain, toneGeneration = 0;
-let tunerVisible = true, toneStarting = false;
+let history = [], lastSignal = 0, lastProcess = 0;
+let tunerVisible = true;
+let outputContext = null, pluckSource = null, toneGain = null;
+let segmentStart = 0, sampleRequest = null;
+const guitarSamples = new Map();
 for (let i = 0; i <= 50; i++) { const tick = document.createElement('i'); if (i % 5 === 0) tick.className = 'major'; $('ticks').append(tick); }
 function renderStrings() {
   $('strings').replaceChildren(...strings.map(s => {
@@ -17,7 +20,7 @@ function renderStrings() {
     button.setAttribute('aria-pressed', String(s === selected));
     button.setAttribute('aria-label', `${s.number} 弦 ${s.note}${s.octave}，${targetFrequency(s, a4).toFixed(2)} 赫兹`);
     button.innerHTML = `<span class="string-number">${s.number} 弦${s.mode === 'hz' ? ' · Hz' : ''}</span><span class="string-note">${s.note}<small>${s.octave}</small></span><span class="string-frequency">${targetFrequency(s, a4).toFixed(2)} Hz</span>`;
-    button.addEventListener('click', () => { stopTone(); selected = s; setMode('manual'); resetReading(); });
+    button.addEventListener('click', () => { selected = s; setMode('manual'); resetReading(); });
     return button;
   }));
   $('referenceButton').querySelector('span').textContent = referenceLabel();
@@ -61,7 +64,6 @@ function processAudio(time) {
   if (time - lastProcess < 75) return;
   lastProcess = time;
   analyser.getFloatTimeDomainData(samples);
-  if (performance.now() < toneUntil) { $('level').style.width = '0%'; return; }
   const result = detectPitch(samples, context.sampleRate);
   $('level').style.width = `${Math.min(100, result.rms * 650)}%`;
   if (result.frequency) {
@@ -72,9 +74,9 @@ function processAudio(time) {
   } else { history = []; if (time - lastSignal > 1100) resetReading(result.rms > 0.01 ? '声音不够稳定，请只拨一根空弦' : '正在聆听，轻拨一根琴弦'); }
 }
 function showError(text) { $('error').textContent = text; $('error').hidden = false; }
-function getContext() { if (!context || context.state === 'closed') context = new (window.AudioContext || window.webkitAudioContext)(); return context; }
-function suspendIdleContext() {
-  if (!active && !starting && !toneStarting && !oscillator && context?.state === 'running') context.suspend().catch(() => {});
+function newContext() { return new (window.AudioContext || window.webkitAudioContext)(); }
+function closeContext(audio) {
+  if (audio && audio.state !== 'closed') audio.close().catch(() => {});
 }
 async function start() {
   if (starting || active || !tunerVisible || document.hidden) return;
@@ -83,14 +85,20 @@ async function start() {
   $('error').hidden = true; $('micButton').querySelector('span').textContent = '取消麦克风请求'; $('connectionStatus').textContent = '请允许麦克风权限';
   let pending;
   try {
-    await getContext().resume();
-    if (request !== generation) { suspendIdleContext(); return; }
+    AudioRoute.begin('mic', 'play-and-record');
+    context = newContext();
+    await context.resume();
+    if (request !== generation) return;
     pending = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
-    if (request !== generation) { pending.getTracks().forEach(t => t.stop()); return; }
+    if (request !== generation) {
+      pending.getTracks().forEach(t => t.stop());
+      AudioRoute.afterCapture();
+      return;
+    }
     stream = pending; source = context.createMediaStreamSource(stream); analyser = context.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0;
     source.connect(analyser); // Never connect microphone input to speakers.
     samples = new Float32Array(analyser.fftSize); active = true; starting = false;
-    stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => { if (active) { stop(); showError('麦克风已断开，请检查设备后重新开启。'); } }));
+    stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => { if (active && request === generation) { stop(); showError('麦克风已断开，请检查设备后重新开启。'); } }));
     $('connectionStatus').textContent = '麦克风已连接'; $('statusDot').classList.add('live'); $('micButton').classList.add('recording'); $('micButton').querySelector('span').textContent = '停止调音';
     resetReading(); lastProcess = 0; frame = requestAnimationFrame(processAudio);
   } catch (error) {
@@ -105,53 +113,133 @@ function stop() {
   generation++; active = false; starting = false; cancelAnimationFrame(frame);
   source?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = null; source = null; analyser = null;
   $('statusDot').classList.remove('live'); $('connectionStatus').textContent = '麦克风未开启'; $('micButton').classList.remove('recording'); $('micButton').querySelector('span').textContent = '开启麦克风'; $('level').style.width = '0%';
-  stopTone(); resetReading();
-  if (context?.state === 'running') context.suspend().catch(() => {});
+  closeContext(context); context = null;
+  AudioRoute.end('mic');
+  resetReading();
 }
-function stopTone() {
-  toneGeneration++;
-  toneStarting = false;
-  clearTimeout(toneTimer);
-  if (oscillator) { try { oscillator.stop(); } catch (_) {} oscillator.disconnect(); oscillator = null; }
-  toneGain?.disconnect(); toneGain = null; toneUntil = 0;
-  $('referenceButton').setAttribute('aria-pressed', 'false');
-  $('referenceButton').querySelector('span').textContent = referenceLabel();
+
+const toneDialog = $('referenceDialog');
+const toneVolume = $('toneVolume');
+const toneDuration = $('toneDuration');
+function releaseOutput() {
+  const audio = outputContext;
+  outputContext = null;
+  sampleRequest?.abort(); sampleRequest = null;
+  if (pluckSource) {
+    pluckSource.onended = null;
+    try { pluckSource.stop(); } catch (_) {}
+    pluckSource.disconnect(); pluckSource = null;
+  }
+  toneGain?.disconnect(); toneGain = null;
+  closeContext(audio);
+  AudioRoute.end('reference');
+  $('toneMode').disabled = false;
 }
-async function playReference() {
-  if (!tunerVisible || document.hidden) return;
-  if (oscillator || toneStarting) { stopTone(); suspendIdleContext(); resetReading(); return; }
-  stopTone();
-  const request = toneGeneration; toneStarting = true;
+function pauseTone(message) {
+  releaseOutput();
+  $('toneToggle').textContent = '开始播放';
+  $('toneStatus').textContent = message || '已暂停';
+}
+function finishTone() {
+  releaseOutput();
+  $('toneToggle').textContent = '重新播放';
+  $('toneStatus').textContent = '播放完毕';
+}
+function scheduleEnd() {
+  if (!pluckSource || $('toneMode').value !== 'timed') return;
+  const end = segmentStart + Number(toneDuration.value);
+  if (end <= outputContext.currentTime) { finishTone(); return; }
+  pluckSource.stop(end);
+}
+function setToneVolume() {
+  $('toneVolumeValue').textContent = toneVolume.value + '%';
+  if (toneGain) toneGain.gain.setTargetAtTime(0.85 * Number(toneVolume.value) / 100, outputContext.currentTime, 0.012);
+}
+async function toggleTone() {
+  if (!toneDialog.open || !tunerVisible || document.hidden) return;
+  if (outputContext) { pauseTone(); return; }
+  let audio;
   try {
-    await getContext().resume();
-    if (request !== toneGeneration || !tunerVisible || document.hidden) { suspendIdleContext(); return; }
-    toneStarting = false;
-    const now = context.currentTime;
-    oscillator = context.createOscillator(); toneGain = context.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = targetFrequency(selected, a4);
-    toneGain.gain.setValueAtTime(0, now); toneGain.gain.linearRampToValueAtTime(0.15, now + 0.04); toneGain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
-    oscillator.connect(toneGain); toneGain.connect(context.destination); oscillator.start(now); oscillator.stop(now + 1.9);
-    toneUntil = performance.now() + 2500; resetReading('正在播放参考音，检测暂时暂停');
-    $('referenceButton').querySelector('span').textContent = '停止参考音'; $('referenceButton').setAttribute('aria-pressed', 'true');
-    toneTimer = setTimeout(() => { stopTone(); suspendIdleContext(); resetReading(); }, 2500);
+    AudioRoute.begin('reference', 'playback');
+    audio = newContext();
+    outputContext = audio;
+    $('toneMode').disabled = true;
+    $('toneToggle').textContent = '取消播放';
+    $('toneStatus').textContent = '正在开启音频…';
+    await audio.resume();
+    if (audio !== outputContext) return;
+    if (audio.state !== 'running') throw new Error('Audio unavailable');
+    const hz = targetFrequency(selected, a4);
+    const base = nearestString(hz);
+    const samplePath = `audio/${base.note}${base.octave}.wav`;
+    let buffer = guitarSamples.get(samplePath);
+    if (!buffer) {
+      sampleRequest = new AbortController();
+      $('toneStatus').textContent = '正在载入拨弦录音…';
+      const response = await fetch(samplePath, { signal: sampleRequest.signal });
+      if (!response.ok) throw new Error('Sample unavailable');
+      const bytes = await response.arrayBuffer();
+      if (audio !== outputContext) return;
+      buffer = await audio.decodeAudioData(bytes);
+      if (audio !== outputContext) return;
+      guitarSamples.set(samplePath, buffer); sampleRequest = null;
+    }
+    if (audio.state !== 'running') throw new Error('Audio interrupted');
+    pluckSource = audio.createBufferSource(); toneGain = audio.createGain();
+    pluckSource.buffer = buffer; pluckSource.loop = true;
+    pluckSource.playbackRate.value = hz / frequency(base.midi);
+    segmentStart = audio.currentTime;
+    toneGain.gain.setValueAtTime(0, segmentStart); setToneVolume();
+    pluckSource.connect(toneGain); toneGain.connect(audio.destination);
+    pluckSource.onended = () => { if (audio === outputContext) finishTone(); };
+    audio.addEventListener('statechange', () => {
+      if (audio === outputContext && audio.state !== 'running') pauseTone('声音已中断，可重新开始播放');
+    });
+    pluckSource.start(segmentStart); scheduleEnd();
+    $('toneToggle').textContent = '暂停播放'; $('toneStatus').textContent = '正在播放';
   } catch (_) {
-    if (request !== toneGeneration) return;
-    stopTone(); suspendIdleContext();
-    if (tunerVisible) showError('无法播放参考音，请检查浏览器的音频播放权限。');
+    if (outputContext !== audio && audio) return;
+    pauseTone('无法播放拨弦录音，请检查音频权限或重新准备离线后重试');
   }
 }
+function closePlayer() {
+  releaseOutput();
+  if (toneDialog.open) toneDialog.close();
+}
+function leaveTuner() { closePlayer(); stop(); }
+$('toneMode').addEventListener('change', () => {
+  $('toneTiming').hidden = $('toneMode').value !== 'timed';
+});
+toneVolume.addEventListener('input', setToneVolume);
+toneDuration.addEventListener('input', () => {
+  $('toneDurationValue').textContent = toneDuration.value + ' 秒';
+  scheduleEnd();
+});
+$('toneToggle').addEventListener('click', toggleTone);
+$('toneBack').addEventListener('click', closePlayer);
+toneDialog.addEventListener('cancel', event => { event.preventDefault(); closePlayer(); });
 $('micButton').addEventListener('click', () => active || starting ? stop() : start());
-$('autoMode').addEventListener('click', () => { stopTone(); setMode('auto'); resetReading(); });
-$('manualMode').addEventListener('click', () => { stopTone(); setMode('manual'); resetReading(); });
+$('autoMode').addEventListener('click', () => { setMode('auto'); resetReading(); });
+$('manualMode').addEventListener('click', () => { setMode('manual'); resetReading(); });
 $('a4').addEventListener('change', event => {
   try { applyTuning(normalizeTuning({ a4: Number(event.target.value), strings })); persist('基准音已更新；固定 Hz 的目标音高保持不变。'); }
   catch (error) { $('a4').value = String(a4); tuningMessage(error.message, true); }
 });
-$('referenceButton').addEventListener('click', playReference);
+$('referenceButton').addEventListener('click', () => {
+  if (!tunerVisible || document.hidden || toneDialog.open) return;
+  stop();
+  $('toneString').textContent = `${selected.number} 弦`;
+  $('toneNote').textContent = selected.note + selected.octave;
+  $('toneFrequency').textContent = targetFrequency(selected, a4).toFixed(2) + ' Hz';
+  $('toneToggle').textContent = '开始播放';
+  $('toneStatus').textContent = '准备播放';
+  toneDialog.showModal();
+});
 $('helpButton').setAttribute('aria-expanded', 'false');
 $('helpButton').addEventListener('click', () => { $('guide').hidden = !$('guide').hidden; $('helpButton').setAttribute('aria-expanded', String(!$('guide').hidden)); if (!$('guide').hidden) $('guide').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { const wasActive = active || starting; stop(); if (wasActive) $('pitchStatus').textContent = '页面切到后台后已暂停，请重新开启麦克风'; } });
-window.addEventListener('pagehide', stop);
-document.addEventListener('toolchange', event => { tunerVisible = event.detail.tool === 'tuner'; if (!tunerVisible) stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const wasActive = active || starting; leaveTuner(); if (wasActive) $('pitchStatus').textContent = '页面切到后台后已暂停，请重新开启麦克风'; } });
+window.addEventListener('pagehide', leaveTuner);
+document.addEventListener('toolchange', event => { tunerVisible = event.detail.tool === 'tuner'; if (!tunerVisible) leaveTuner(); });
 
 function currentTuning() { return { a4, strings }; }
 function sameTuning(a, b) { return a.a4 === b.a4 && a.strings.every((s, i) => s.mode === b.strings[i].mode && (s.mode === 'hz' ? s.hz === b.strings[i].hz : s.midi === b.strings[i].midi)); }
@@ -163,7 +251,7 @@ function persist(message) {
 }
 function applyTuning(value) {
   const next = normalizeTuning(value), number = selected.number;
-  stopTone(); a4 = next.a4; strings = next.strings; selected = strings.find(s => s.number === number);
+  a4 = next.a4; strings = next.strings; selected = strings.find(s => s.number === number);
   if (![...$('a4').options].some(option => Number(option.value) === a4)) $('a4').add(new Option(`${a4} Hz`, String(a4)));
   $('a4').value = String(a4);
   renderStrings(); renderEditor(); resetReading();

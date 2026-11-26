@@ -4,7 +4,7 @@ const path = require('node:path');
 const { createTabAPI } = require('./tab-api.cjs');
 const tabAPI = createTabAPI();
 const root = path.join(__dirname, 'dist');
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.wav': 'audio/wav' };
 const port = Number(process.env.PORT || 4173);
 http.createServer(async (req, res) => {
   let pathname;

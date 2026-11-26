@@ -8,6 +8,7 @@
       for(const voice of this.voices){try{voice.osc.stop();}catch(_){}voice.osc.disconnect();voice.gain.disconnect();}
       this.voices.clear();const ctx=this.context;this.context=null;
       if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+      AudioRoute.end(this);
       this.onState(false,false,message);
     }
     async play(score) {
@@ -16,6 +17,7 @@
       this.pending=true;this.onState(false,true,'正在启动试听…');
       let ctx;
       try {
+        AudioRoute.begin(this, 'playback');
         const Audio=window.AudioContext||window.webkitAudioContext;
         ctx=new Audio();this.context=ctx;await ctx.resume();
         if(token!==this.generation){if(ctx.state!=='closed')ctx.close().catch(()=>{});return;}

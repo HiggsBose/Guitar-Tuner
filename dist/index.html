@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-tuner-app="offline-v1">
 <head>
   <meta charset="utf-8">
-  <meta name="tuner-build" content="be4181b68981a9e7">
+  <meta name="tuner-build" content="2fad898afe285336">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="application-name" content="弦准">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <script src="audio-session.js" defer></script>
   <script src="pitch.js" defer></script><script src="tuning-store.js" defer></script><script src="app.js" defer></script>
   <script src="offline.js" defer></script>
   <script src="metronome-core.js" defer></script>
@@ -53,7 +54,21 @@
           <form id="tuningForm" novalidate><div id="tuningRows" class="tuning-rows"></div><div class="editor-actions"><button class="apply-tuning" type="submit">应用音高</button><button type="button" id="resetTuning">恢复标准调弦</button></div></form>
           <div class="save-preset"><label>配置名称<input id="presetName" type="text" maxlength="40" placeholder="例如：我的 Drop D" autocomplete="off"></label><button type="button" id="savePreset">保存为配置集</button></div><p class="editor-footnote">保存时使用上方填写的音高。同名配置会更新；载入会替换当前音高和未应用的编辑。配置仅保存在当前设备，清除网站数据后会丢失。</p><p id="tuningMessage" class="tuning-message" role="status" aria-live="polite"></p>
         </section>
-        <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 本地处理 · 不录音 · 不上传</span><button id="referenceButton" class="reference-button" aria-label="播放选中琴弦参考音">▷ <span>试听参考音 · E2</span></button></div>
+        <div class="panel-bottom"><span><span class="tiny-lock">◇</span> 本地处理 · 不录音 · 不上传</span><button id="referenceButton" class="reference-button" aria-haspopup="dialog" aria-controls="referenceDialog">▷ <span>试听参考音 · E2</span></button></div>
+        <dialog id="referenceDialog" class="tone-player" aria-labelledby="toneTitle">
+          <div class="tone-header"><h2 id="toneTitle">参考音播放器</h2><button id="toneBack" class="text-button">返回调音器</button></div>
+          <div class="tone-target"><span id="toneString"></span><strong id="toneNote"></strong><span id="toneFrequency"></span></div>
+          <label class="volume-label" for="toneVolume">音量 <output id="toneVolumeValue" for="toneVolume">60%</output></label>
+          <input id="toneVolume" type="range" min="0" max="100" value="60">
+          <label class="field-label" for="toneMode">播放方式</label>
+          <select id="toneMode"><option value="continuous">循环拨弦</option><option value="timed">定时停止</option></select>
+          <div id="toneTiming" hidden>
+          <label class="volume-label" for="toneDuration">播放时长 <output id="toneDurationValue" for="toneDuration">5 秒</output></label>
+          <input id="toneDuration" type="range" min="1" max="60" value="5">
+          </div>
+          <button id="toneToggle" class="primary-button" autofocus>开始播放</button>
+          <p id="toneStatus" role="status">准备播放</p>
+        </dialog>
       </section>
       <aside class="tool-sidebar" aria-label="调音设置与提示">
         <section class="side-card tuning-card"><div class="section-kicker">YOUR TUNING</div><h2>六根弦，各就其位</h2><div class="tuning-label"><span id="tuningName">标准调弦</span><b id="tuningSummary">E2 · A2 · D3 · G3 · B3 · E4</b></div><div class="string-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><label class="calibration">基准音 A4 <select id="a4" aria-label="A4 基准频率"><option value="432">432 Hz</option><option value="435">435 Hz</option><option value="440" selected>440 Hz</option><option value="442">442 Hz</option><option value="444">444 Hz</option></select></label><p>通常使用 440 Hz。和其他乐器一起练习时，记得统一基准音。</p></section>
@@ -129,7 +144,7 @@
         <div class="offline-actions"><button class="text-button" id="retryOffline">重新准备离线</button><button class="text-button" id="refreshOffline" hidden>更新页面</button></div>
         <div class="install-help" id="installHelp" hidden><h2>一次安装，随时练习</h2><ol><li>首次联网，用 iPhone Safari 打开本页，等上方显示「离线已就绪」。</li><li>点 Safari 的分享按钮，再选「添加到主屏幕」。如果出现「作为网页 App 打开」，请开启。</li><li>保持联网，从主屏幕打开「弦准」，再次确认「离线已就绪」，并开启一次麦克风、允许访问。</li><li>之后可开启飞行模式，从主屏幕重新打开调音或使用节拍器；无需电脑或网络。</li></ol><p>请使用普通浏览模式。准备失败时点击「重新准备离线」，无需清除网站数据，已保存的配置集会保留。系统回收网站数据后，需要联网重新准备。</p></div>
       </section>
-      <section id="guide" class="guide" hidden><h2>三步，调好你的吉他</h2><div class="guide-steps"><p><b>01 / 允许麦克风</b>点击「开启麦克风」，在浏览器提示中允许访问。尽量靠近麦克风，保持环境安静。</p><p><b>02 / 逐根拨弦</b>按 6 → 1 弦依次弹奏空弦。自动识弦会选择最近的标准音；偏差较大时，请手动选弦。</p><p><b>03 / 看指针微调</b>偏低时缓慢拧紧，偏高时缓慢放松；进入 ±5 音分的绿色区域即为音准合适。试听参考音时暂停检测，结束后自动恢复。</p></div><h2 class="metro-guide-heading">跟着节拍，开始练习</h2><p>切换到「节拍器」，设置速度和拍号，再点击「开始节拍」。BPM 按拍号分母的音符计数：6/8 的 90 BPM 是每分钟 90 个八分音符。点击拍点可切换重音、普通与静音；细分不会改变 BPM。切换工具或进入后台会停止声音，返回后需手动开始。</p><p class="guide-note">没有权限弹窗？请在 Chrome、Edge 或 Safari 中直接打开网页，并在地址栏的网站设置中允许麦克风。本地运行使用 localhost，远程部署使用 HTTPS。</p></section>
+      <section id="guide" class="guide" hidden><h2>三步，调好你的吉他</h2><div class="guide-steps"><p><b>01 / 允许麦克风</b>点击「开启麦克风」，在浏览器提示中允许访问。尽量靠近麦克风，保持环境安静。</p><p><b>02 / 逐根拨弦</b>按 6 → 1 弦依次弹奏空弦。自动识弦会选择最近的标准音；偏差较大时，请手动选弦。</p><p><b>03 / 看指针微调</b>偏低时缓慢拧紧，偏高时缓慢放松；进入 ±5 音分的绿色区域即为音准合适。打开参考音播放器会释放麦克风。返回后点击「开启麦克风」继续调音。</p></div><h2 class="metro-guide-heading">跟着节拍，开始练习</h2><p>切换到「节拍器」，设置速度和拍号，再点击「开始节拍」。BPM 按拍号分母的音符计数：6/8 的 90 BPM 是每分钟 90 个八分音符。点击拍点可切换重音、普通与静音；细分不会改变 BPM。切换工具或进入后台会停止声音，返回后需手动开始。</p><p class="guide-note">没有权限弹窗？请在 Chrome、Edge 或 Safari 中直接打开网页，并在地址栏的网站设置中允许麦克风。本地运行使用 localhost，远程部署使用 HTTPS。</p></section>
     </main>
     <footer><span>弦准 <span class="footer-dot">/</span> 留一点时间，听见好声音。</span><span>LOCAL AUDIO · NO UPLOAD</span></footer>
   </div>

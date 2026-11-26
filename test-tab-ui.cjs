@@ -70,6 +70,7 @@ function harness() {
     setTimeout: fn => { timeouts.set(++nextId, fn); return nextId; }, clearTimeout: id => timeouts.delete(id)
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync('dist/audio-session.js', 'utf8'), sandbox);
   vm.runInContext(fs.readFileSync('dist/tab-player.js', 'utf8'), sandbox);
   sandbox.TabPlayer = window.TabPlayer;
   vm.runInContext(fs.readFileSync('dist/tab-scan.js', 'utf8'), sandbox);
